@@ -1,0 +1,35 @@
+# secrets and private data
+.agents/
+.freebuff/
+.env
+scope.yaml
+vexora.db
+vexora.db-*
+workspaces/
+results/
+*.log
+# generated report artifacts outside results/ (D107)
+*.pdf
+
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+
+# editor / OS
+.vscode/
+.idea/
+.DS_Store
+
+# scale fixtures and capture data (2026-11-19): generated, never committed
+bench/
+captures/
+
+# third-party reference copy, read-only study material (2026-11-21): never committed
+sahmiye/

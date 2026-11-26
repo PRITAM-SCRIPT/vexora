@@ -12324,3 +12324,88 @@ batch; the suite, `setup.sh --check` and the mock CLI ran on this checkout. The
 new git history is initialized after this entry (a fresh `git init`, not the
 original 302 commits). The local checkout folder still carries its original
 name; that name is not tracked by git and is not part of the repository.
+
+## 2026-11-26 (D125) - setup.sh recovers a moved venv; tools left by the rename
+
+**Reported.** `./scripts/setup.sh` on Kali stopped after
+`== environment: venv + vexora ==` with `error: externally-managed-environment`
+(PEP 668), and `source .venv/bin/activate` did not provide a usable `python`.
+The user also reported that many tools are skipped and that README/SETUP
+commands do not match the code.
+
+**Diagnosis (from the checkout, not a guess).** `.venv/bin/pip` and
+`.venv/bin/vexora` began with
+`#!/home/kali/tools/recon/reconkit/.venv/bin/python`, an absolute path from the
+previous checkout name, while `activate` pointed at the new name. The script
+treated `.venv` as present, sourced `activate`, and ran a bare
+`python -m pip install`; with no working venv interpreter first on `PATH` that
+was the system Python, which PEP 668 refuses.
+
+**Changed.**
+
+- `scripts/setup.sh`:
+  - `venv_python()` returns the venv's own interpreter; `venv_is_healthy()`
+    requires a working 3.11+ interpreter, an `activate` that names this
+    checkout, a `pip` shebang that names this venv, and a working
+    `.venv/bin/vexora --version`.
+  - `venv_is_stale()` starts from that health check; `bootstrap()` rebuilds an
+    unusable `.venv` (`warning: .venv is unusable ... rebuilding it from
+    scratch`) and installs with `.venv/bin/python -m pip` (or
+    `uv pip install --python`), never a bare `python`.
+  - New `create_venv()` installs `python3-venv` through apt when `ensurepip` is
+    missing, and prints the activate command when done.
+  - Tools from the previous edition's managed directory are moved into
+    `~/.vexora/bin` once, without overwriting an existing copy.
+- `tests/test_package.py`: three regression tests (moved-checkout venv, missing
+  interpreter, legacy managed directory).
+- Docs: SETUP.md, README.md, COMMANDS.md, docs/07, docs/10, docs/PITFALLS
+  (PIT-77, PIT-78), docs/PROGRESS (D125). Also reconciled live claims that had
+  drifted from the code: docs/01 ("slow, randomized" vs no pacing, D3), docs/04
+  and docs/05 ("no delete command" vs `db delete`/`db wipe`, D81), COMMANDS
+  (`db delete` default, the scope rule, dnsreaper's D100 adapter and the
+  45/48 adapter count) and docs/tool_manuals (the authoritative inventory said
+  11 of 48 tools had adapters; 14 sections still said `none yet`).
+
+**Gate - run on the affected box (2026-11-26).** The agent's terminal broker
+was down for the first part of the session (`posix_spawn .../manicode/freebuff`
+ENOENT); it recovered once the broker's working directory existed again. Real
+output:
+
+```text
+$ bash -n scripts/setup.sh && python3 -m py_compile tests/test_package.py
+setup.sh syntax OK
+test_package.py compiles
+
+$ ./scripts/setup.sh --check        # rebuilt the moved .venv, moved the tools
+... 48 registry rows ... all "have"
+check only: nothing was installed
+
+$ head -1 .venv/bin/pip            # was .../reconkit/.venv/bin/python
+#!/home/kali/tools/recon/vexora/.venv/bin/python
+$ .venv/bin/python -V
+Python 3.14.10
+$ ls ~/.vexora/bin | wc -l
+22
+$ ls ~/.reconkit                    # only the DB is left, no bin/
+mock.db
+
+$ pytest -q                        1282 passed, 3 skipped in 65.02s
+$ FORCE_TERMINAL=1 pytest -q       1282 passed, 3 skipped in 64.92s
+$ pytest -q tests/test_invariants.py  200 passed, 3 skipped in 0.37s
+$ ruff check .                     All checks passed!
+$ ruff format --check .            105 files already formatted
+$ mypy src/vexora                  Success: no issues found in 66 source files
+$ vexora doctor                    exit 0
+$ vexora passive -d example.com --mock --no-scope
+  10 hosts: 0 ALIVE, 2 DNS_ONLY, 0 SHUT_DOWN, 1 DEAD, 7 UNKNOWN | tools:
+  18 ok, 0 gap, 0 failed, 6 skipped, 0 timeout
+  mock exit=0
+```
+
+The migration path was also driven directly: `gau` was moved back to
+`~/.reconkit/bin` and `./scripts/setup.sh --check` printed
+`moved 1 tool(s) from /home/kali/.reconkit/bin to /home/kali/.vexora/bin`,
+returned it to `~/.vexora/bin` and removed the now-empty legacy directory.
+The first `--check` run's top lines were piped through `tail`, so the rebuild
+message itself is not quoted here; the fixed `pip` shebang above is the
+evidence that it ran.

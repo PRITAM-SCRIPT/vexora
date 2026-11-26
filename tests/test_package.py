@@ -211,6 +211,100 @@ def test_regression_setup_rebootstraps_when_the_cli_import_fails(tmp_path: Path)
     assert any("pip install" in line for line in _calls(root)), _calls(root)
 
 
+def _fake_python3(root: Path) -> Path:
+    """A `python3` that answers `-m venv` with a working fake venv.
+
+    Mirrors what the real interpreter does for the two recovery tests: a
+    rebuild must not reach the network, so `-m pip install` is answered by the
+    copied fake python, not by the host.
+    """
+    fakebin = root / "fakebin"
+    fakebin.mkdir()
+    log = root / "calls.log"
+    wrapper = _fake_python(root)
+    python3 = fakebin / "python3"
+    python3.write_text(
+        "#!/bin/sh\n"
+        f'echo "python3 $*" >> "{log}"\n'
+        'if [ "$1" = "-m" ] && [ "$2" = "venv" ]; then\n'
+        '  mkdir -p "$3/bin"\n'
+        f'  cp "{wrapper}" "$3/bin/python"\n'
+        '  chmod +x "$3/bin/python"\n'
+        '  printf \'export PATH="%s/bin:$PATH"\\n\' "$3" > "$3/bin/activate"\n'
+        "  printf '#!/bin/sh\\nexit 0\\n' > \"$3/bin/vexora\"\n"
+        '  chmod +x "$3/bin/vexora"\n'
+        "fi\n"
+        "exit 0\n",
+        encoding="utf-8",
+    )
+    python3.chmod(0o755)
+    return fakebin
+
+
+def test_regression_setup_rebuilds_a_venv_from_a_renamed_checkout(tmp_path: Path) -> None:
+    """PIT-77: a moved checkout keeps the old absolute path in the venv.
+
+    `source .venv/bin/activate` then prepends a directory that no longer
+    exists, `python` resolves to the system interpreter, and pip refuses with
+    `externally-managed-environment` (PEP 668). Reported on Kali after the
+    checkout directory was renamed: `./scripts/setup.sh` died at
+    `python -m pip install --upgrade pip` although `.venv` looked present.
+    """
+    root = _checkout(tmp_path)
+    _fake_venv(root, stamp=_stamp(root))
+    (root / ".venv" / "bin" / "pip").write_text(
+        "#!/nonexistent/old-checkout/.venv/bin/python\n", encoding="utf-8"
+    )
+    fakebin = _fake_python3(root)
+    result = _run_setup(root, "--check", extra_path=fakebin)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "rebuilding it from scratch" in result.stdout, result.stdout
+    assert any("pip install -e" in line for line in _calls(root)), _calls(root)
+    assert (root / ".venv" / ".vexora-deps").read_text(encoding="utf-8").strip() == _stamp(root)
+
+
+def test_regression_setup_rebuilds_a_venv_without_an_interpreter(tmp_path: Path) -> None:
+    """PIT-77: a venv whose interpreter is gone must be recreated.
+
+    Before this fix the script kept the broken `.venv`, sourced its activate
+    (which prepends a bin directory with no python), and installed with the
+    host `python` - the exact `externally-managed-environment` failure.
+    """
+    root = _checkout(tmp_path)
+    _fake_venv(root, stamp=_stamp(root))
+    (root / ".venv" / "bin" / "python").unlink()
+    fakebin = _fake_python3(root)
+    result = _run_setup(root, "--check", extra_path=fakebin)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "rebuilding it from scratch" in result.stdout, result.stdout
+    assert (root / ".venv" / "bin" / "python").exists()
+    assert any("pip install -e" in line for line in _calls(root)), _calls(root)
+
+
+def test_regression_setup_moves_tools_from_the_previous_managed_directory(
+    tmp_path: Path,
+) -> None:
+    """D124 renamed the managed directory, so installed tools looked missing.
+
+    The previous edition installed 21 binaries under its old managed directory;
+    after the rename `vexora` only looks in `~/.vexora/bin`, so `doctor` said
+    `missing` and every scan skipped those tools (2026-11-26). setup.sh now
+    moves them across once.
+    """
+    root = _checkout(tmp_path)
+    _fake_venv(root, stamp=_stamp(root))
+    legacy = root / ".reconkit" / "bin"
+    legacy.mkdir(parents=True)
+    tool = legacy / "alpha"
+    tool.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    tool.chmod(0o755)
+    result = _run_setup(root, "--check")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert (root / ".vexora" / "bin" / "alpha").exists()
+    assert not tool.exists()
+    assert f"moved 1 tool(s) from {legacy}" in result.stdout, result.stdout
+
+
 def test_regression_setup_does_not_use_awk() -> None:
     """Minimal Kali/Debian images do not ship `awk` (PIT-38).
 

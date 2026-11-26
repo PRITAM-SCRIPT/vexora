@@ -45,6 +45,7 @@ The banner is printed once for a human scan (not for `--json`/`--silent`, and ne
 |---|---|
 | OS | Kali Linux or Ubuntu (native). This is the only supported platform. |
 | Python | 3.11 or newer (the project is tested on 3.11–3.13 and runs on newer local interpreters). |
+| `python3-venv` | Debian/Kali split the venv module out of `python3`. `scripts/setup.sh` installs it through apt when it is missing. |
 | `git` | To clone the repository. |
 | External tools | Optional but expected for real scans; obtain them outside Vexora, or use `scripts/setup.sh`. |
 | PDF dependency | `reportlab` (installed with Vexora; see `pyproject.toml`). |
@@ -63,6 +64,7 @@ source .venv/bin/activate
 If you only want the framework and will install tools yourself:
 
 ```bash
+sudo apt install -y python3-venv    # Debian/Kali: the venv module is separate
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
@@ -70,7 +72,13 @@ vexora doctor
 ```
 
 `setup.sh` also accepts `--check`, `--only <tool>`, `--dry-run`, `--update` and `--yes`.
-Re-run it after a `git pull`: it re-syncs a venv whose dependencies changed. Activate the venv in every new terminal (`source .venv/bin/activate`); otherwise use `.venv/bin/vexora`. See [SETUP.md](SETUP.md) for the beginner walkthrough.
+Re-run it after a `git pull`: it re-syncs a venv whose dependencies changed. If
+`.venv` is unusable (a moved checkout or an upgraded Python leaves its
+interpreter or absolute paths stale), the script rebuilds it instead of
+installing into the system Python, then prints `Activate it with: source
+.venv/bin/activate`. Activate the venv in every new terminal (`source
+.venv/bin/activate`); otherwise use `.venv/bin/vexora`. See [SETUP.md](SETUP.md)
+for the beginner walkthrough.
 
 Optional API keys go in `.env` (copy `.env.example`). Keys are read from the environment only and are never printed, logged or stored.
 

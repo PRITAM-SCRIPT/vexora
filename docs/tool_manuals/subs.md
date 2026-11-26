@@ -181,7 +181,7 @@ free daily quota is gone and is a failed result.
 ## `urlscan`
 
 - **Registry:** http, core, passive, phase 3, `stage: subs`
-- **Adapter in this build:** none yet (phase 3, no adapter)
+- **Adapter in this build:** yes (see `docs/09_TOOL_CONTRACTS.md`; this line predates the adapter waves)
 - **Official source used:** https://urlscan.io/docs/api/
 - **Installed on this box:** n/a - HTTP source, no binary
 - **Install command:** nothing to install (`install: {method: none}`)
@@ -209,7 +209,7 @@ Exit 0 with a JSON object carrying `results` and `total`.
 
 #### Gotchas
 
-- No adapter exists, so `vexora` reports it as `no adapter yet (phase 3)`.
+- Adapted since this section was captured: `vexora subs -d X --tools urlscan` runs it (docs/09 section 4).
 
 
 ---
@@ -365,7 +365,7 @@ testfire.net
 ## `findomain`
 
 - **Registry:** binary, core, passive, phase 3, `stage: subs`
-- **Adapter in this build:** none yet (phase 3, no adapter)
+- **Adapter in this build:** yes (see `docs/09_TOOL_CONTRACTS.md`; this line predates the adapter waves)
 - **Official source used:** https://github.com/Findomain/Findomain
 - **Installed on this box:** `/home/kali/.vexora/bin/findomain`, `findomain 11.0.0`
 - **Where it comes from:** https://github.com/Findomain/Findomain/releases (the release publishes no checksums asset) - reference: docs/10_TOOL_SOURCES.md; vexora does not install it
@@ -593,7 +593,7 @@ my-store.testfire.net
 ## `chaos`
 
 - **Registry:** binary, core, passive, phase 3, `stage: subs`
-- **Adapter in this build:** none yet (phase 3, no adapter)
+- **Adapter in this build:** yes (see `docs/09_TOOL_CONTRACTS.md`; this line predates the adapter waves)
 - **Official source used:** https://github.com/projectdiscovery/chaos-client
 - **Installed on this box:** `/home/kali/.vexora/bin/chaos`, `[INF] Current Version: 0.5.2`
 - **Where it comes from:** https://github.com/projectdiscovery/chaos-client/releases (the archive names the binary `chaos-client`) - reference: docs/10_TOOL_SOURCES.md; vexora does not install it
@@ -662,7 +662,7 @@ needed - a user with a free key can run it.
 ## `github-subdomains`
 
 - **Registry:** binary, core, passive, phase 3, `stage: subs`
-- **Adapter in this build:** none yet (phase 3, no adapter)
+- **Adapter in this build:** yes (see `docs/09_TOOL_CONTRACTS.md`; this line predates the adapter waves)
 - **Official source used:** https://github.com/gwen001/github-subdomains
 - **Installed on this box:** `/home/kali/.vexora/bin/github-subdomains` (no version flag; `-h` prints usage)
 - **Where it comes from:** github.com/gwen001/github-subdomains - reference: docs/10_TOOL_SOURCES.md; vexora does not install it
@@ -743,7 +743,7 @@ entry already declares `GITHUB_TOKEN`; nothing to fix.
 ## `amass`
 
 - **Registry:** binary, core, passive, phase 3, `stage: subs`
-- **Adapter in this build:** none yet (phase 3, no adapter)
+- **Adapter in this build:** yes (see `docs/09_TOOL_CONTRACTS.md`; this line predates the adapter waves)
 - **Official source used:** https://github.com/owasp-amass/amass
 - **Installed on this box:** `/usr/bin/amass`, `v5.1.3`
 - **Where it comes from:** Debian package `amass` - reference: docs/10_TOOL_SOURCES.md; vexora does not install it

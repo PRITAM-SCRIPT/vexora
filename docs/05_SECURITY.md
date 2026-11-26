@@ -81,7 +81,7 @@ This is the API-key policy. Related details live in `docs/02_CLI_UX.md` (§3 fla
 ## 9. Data Protection
 
 - Results can describe a client's infrastructure: keep the workspace and DB private (permissions `0600` for DB, `0700` for workspace).
-- This build has no delete command; remove a target's rows manually until one is documented in docs/02.
+- `db delete --target X` removes one target's rows and its `results/X/` in one transaction; `db wipe` clears the whole database and keeps `results/`. Both ask before deleting (docs/02 section 3, D81).
 
 ## 10. Input Handling
 

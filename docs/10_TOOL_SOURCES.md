@@ -214,7 +214,11 @@ installs vexora in editable mode with its dev tools, sets the repo's git
 hooks and puts `~/.vexora/bin` first on the venv `PATH`. It re-runs when
 `pyproject.toml` changed since the venv was installed (the
 `.venv/.vexora-deps` stamp) or when the CLI no longer imports, so a
-`git pull` that adds a dependency re-syncs an existing checkout. The tool
+`git pull` that adds a dependency re-syncs an existing checkout. A `.venv`
+without a working interpreter, or one whose `activate`/`pip` scripts still
+carry another checkout's absolute path, is treated as stale and rebuilt; pip
+always runs through `.venv/bin/python`, never the activated `python`, so PEP
+668 cannot redirect the install to the system interpreter (PIT-77). The tool
 half has no catalogue of its own: it reads every `kind: binary` entry in
 `tools.yaml` and follows its `source:` string. `--check`, `--only`,
 `--dry-run`, `--update` and `--yes` apply to the tool half; the environment
@@ -240,6 +244,22 @@ Rules it keeps:
   executable (`100755`), so `./scripts/setup.sh` works after a fresh
   `git clone` (2026-11-20: the installer was `100644`, and every new user hit
   `Permission denied`).
+- **A broken or moved venv is rebuilt, never reused.** The interpreter must
+exist, run, and be 3.11+; `activate` must name this checkout; `pip`'s shebang
+must name this venv's interpreter; and `.venv/bin/vexora --version` must run.
+Any failure prints `warning: .venv is unusable ... rebuilding it from scratch`
+and recreates the venv, because keeping it led to `source .venv/bin/activate`
+then `externally-managed-environment` from the system pip (2026-11-26).
+Debian's split `python3-venv` package is installed through apt when `venv`
+would otherwise leave no `ensurepip`.
+
+- **Tools from the previous edition are migrated once.** The managed directory
+moved with the project rename, so binaries installed under the old directory
+became invisible (21 of them on the box where this was found, 2026-11-26). On
+every run the script moves such binaries into `~/.vexora/bin`, skipping any
+name that already exists there, and removes the old directory only when it is
+empty (PIT-78).
+
 - **"Already installed" means doctor says so.** Before planning it asks
   `vexora doctor --json` and treats only `installed: yes` as present.
   `command -v` alone is not identity: the project's own `httpx` dependency puts

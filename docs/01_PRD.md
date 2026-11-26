@@ -17,8 +17,8 @@
 
 - **Primary:** One lightweight command-line tool that inventories the recon tools you have installed, runs several of them per stage, scores results by how many tools agree, and shows only what is new or changed.
 - **Secondary:**
-  - Polite by default: slow, randomized timing so APIs and targets are not hammered.
-  - Safe by default: passive unless explicitly active, and active only inside `scope.yaml`.
+  - Polite by default: no artificial pacing or evasion (D3), the operator stays inside each provider's limits, and the User-Agent is honest.
+  - Safe by default: passive unless explicitly active, and active only inside `scope.yaml` (the loud, warned `--no-scope` opt-out is the one exception).
   - Easy to extend: one adapter file plus one registry entry per new tool, so AI agents can add tools reliably.
 
 ## 4. Target Users
@@ -33,12 +33,12 @@
 
 ## 5. User Stories
 
-- As a tester, I want `vexora doctor` to tell me exactly which of the 20 tools I still need, and where to get each one, so that I can install them myself without guessing.
+- As a tester, I want `vexora doctor` to tell me exactly which tools I still need, and where to get each one, so that I can install them myself without guessing.
 - As a tester, I want `vexora doctor` so that I know which stages are fully covered.
 - As a tester, I want passive discovery from several sources so that no single source hides assets.
 - As a tester, I want every result to show which tools found it so that I can trust or verify it.
 - As a tester, I want to know which hosts are ALIVE, DNS_ONLY, SHUT_DOWN or DEAD, and when that changed.
-- As a tester, I want slow, randomized scanning by default so that I do not get blocked or break program rules.
+- As a tester, I want tools to run at their own natural pace, without artificial throttling or evasion, so that I stay inside program rules.
 - As a tester, I want active scans refused outside a present `scope.yaml` so that I never test something unauthorized by accident, with an explicit, loudly-warned `--no-scope` opt-out when I deliberately run without one.
 - As a tester, I want `diff` to show only new or changed assets since the last scan.
 

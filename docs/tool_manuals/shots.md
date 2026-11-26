@@ -22,7 +22,7 @@ Tools from the `vulns` stage are deliberately absent - see
 ## `gowitness`
 
 - **Registry:** binary, opt_in, active, phase 3, `stage: shots`
-- **Adapter in this build:** none yet (phase 3, no adapter)
+- **Adapter in this build:** yes (see `docs/09_TOOL_CONTRACTS.md`; this line predates the adapter waves)
 - **Official source used:** https://github.com/sensepost/gowitness
 - **Installed on this box:** `/home/kali/.vexora/bin/gowitness`, v3 build with `git hash: dev`, `build env: dev`, `build time: dev`
 - **Where it comes from:** github.com/sensepost/gowitness (this is how the binary used for the Phase 1 manual was obtained) - reference: docs/10_TOOL_SOURCES.md; vexora does not install it

@@ -459,7 +459,7 @@ for parseable output; without it the banner is the only thing on stdout.
 ## `webanalyze`
 
 - **Registry:** binary, core, active, phase 3, `stage: tech`
-- **Adapter in this build:** none yet (phase 3, no adapter)
+- **Adapter in this build:** yes (see `docs/09_TOOL_CONTRACTS.md`; this line predates the adapter waves)
 - **Official source used:** https://github.com/rverton/webanalyze
 - **Installed on this box:** `/home/kali/.vexora/bin/webanalyze`, `v0.3.9`
 - **Where it comes from:** github.com/rverton/webanalyze - reference: docs/10_TOOL_SOURCES.md; vexora does not install it

@@ -7,6 +7,23 @@ Read this after `AGENTS.md`, before touching code. Update it in every commit tha
 
 ## RESUME HERE
 
+- Status (2026-11-26, D125): **setup.sh recovers a broken/moved venv and finds
+  tools installed by the previous edition.** `venv_is_healthy()` validates the
+  interpreter, `activate` path and `pip` shebang; a failing venv is rebuilt and
+  pip always runs through `.venv/bin/python`, so the reported
+  `externally-managed-environment` failure is gone. `setup.sh` also moves the
+  binaries left in the previous managed directory into `~/.vexora/bin` (21 on
+  this box), which is why tools showed as skipped. Docs corrected for the venv
+  recovery, the `python3-venv` requirement, the scope rule (active with no
+  scope file exits 3 unless `--no-scope`) and `db delete`'s default-No prompt.
+  Guards: `test_regression_setup_rebuilds_a_venv_from_a_renamed_checkout`,
+  `test_regression_setup_rebuilds_a_venv_without_an_interpreter`,
+  `test_regression_setup_moves_tools_from_the_previous_managed_directory`.
+  Verified on the box after the terminal recovered: 1282 passed / 3 skipped in
+  both modes, invariants 200 passed, ruff/format/mypy clean, `vexora doctor`
+  exit 0, mock passive run exit 0 (18 ok, 6 skipped, 0 failed). Next action:
+  none for D125.
+
 - Status (2026-11-26, D124): **this is now Vexora, an independent Pritam
   edition.** The distribution/import package and CLI are `vexora`, the banner
   art spells VEXORA, and the banner/PDF credit, metadata, LICENSE, README
@@ -41,7 +58,7 @@ Read this after `AGENTS.md`, before touching code. Update it in every commit tha
 ## Environment
 
 - **Canonical checkout: Kali, the repository root that contains this file** (native Linux, the only supported platform). There is no other working copy: the old second checkout was abandoned by the owner on 2026-11-18, when support for non-Linux platforms was removed from the docs. Do not create a second checkout.
-- Venv: `.venv` (`python3 -m venv`, Python 3.14.8), activate with `source .venv/bin/activate`.
+- Venv: `.venv` (`python3 -m venv`, Python 3.14), activate with `source .venv/bin/activate`. `setup.sh` rebuilds it when it is unusable (PIT-77).
 - Gate (run all four, report PASS/FAIL with `if cmd; then ... else ... fi`, never `echo $?`; no pipe before the `if`, or use `set -o pipefail`):
 
   ```bash
@@ -51,7 +68,7 @@ Read this after `AGENTS.md`, before touching code. Update it in every commit tha
   mypy src/vexora
   ```
 
-- Pre-commit hook (`.githooks/pre-commit`) runs those checks and requires `docs/PROGRESS.md` when `src/` or `tests/` change; `git config core.hooksPath .githooks` comes from `scripts/bootstrap.sh`. There is no wrapper script for the four checks; run them directly.
+- Pre-commit hook (`.githooks/pre-commit`) runs those checks and requires `docs/PROGRESS.md` when `src/` or `tests/` change; `git config core.hooksPath .githooks` comes from `scripts/setup.sh`. There is no wrapper script for the four checks; run them directly.
 - `.gitattributes` forces LF for `*.py`, `*.md`, `*.yaml`, `*.toml`, `*.sh`, `.githooks/*`; some docs are CRLF on disk and git warns on checkout - that is pre-existing, not an edit.
 - Commits are authored by `Pritam <pritamwaghoskar@gmail.com>`; no attribution trailers are added, by anyone or any tool.
 
@@ -75,6 +92,35 @@ Read this after `AGENTS.md`, before touching code. Update it in every commit tha
 There is no `core/consensus.py`: consensus lives in `engine.py`. Order and module names follow docs/01 section 8 and docs/03 section 5. Per-part hashes and full evidence are in `REVIEW_LOG`; the old table is in its archive.
 
 ## Deviations and assumptions
+
+### D125 (2026-11-26) - setup recovers a broken venv and the tools left by the rename
+
+- Reported: `./scripts/setup.sh` stopped at
+  `error: externally-managed-environment`, and `source .venv/bin/activate` left
+  no usable `python`. Cause: the `.venv` carried the previous checkout's
+  absolute path in `activate` and in the console-script shebangs, so a bare
+  `python -m pip` resolved to the PEP 668 system interpreter.
+- `setup.sh`: `venv_is_healthy()` requires a 3.11+ interpreter, an `activate`
+  that names this checkout, a `pip` shebang that names this venv and a working
+  `.venv/bin/vexora --version`; bootstrap rebuilds a failing venv and installs
+  through `.venv/bin/python -m pip`. `create_venv()` installs `python3-venv`
+  through apt when `ensurepip` is missing. The script prints
+  `Activate it with: source .venv/bin/activate`.
+- "Many tools skipped": 21 installed binaries sat in the previous edition's
+  managed directory, which `~/.vexora/bin` replaced. `setup.sh` migrates them
+  once, never overwriting a newer copy, and removes the old directory only when
+  it is empty (PIT-78).
+- Docs: SETUP.md (PEP 668 recovery, `python3-venv`, scope rule, delete prompt),
+  COMMANDS.md (scope block, `db delete` default, dnsreaper, adapter count),
+  README (`python3-venv` and rebuild note), docs/10 (venv checks and migration),
+  docs/07 (guard tests), docs/01 (no-pacing wording), docs/04 + docs/05
+  (`db delete`/`db wipe`), docs/tool_manuals (adapter inventory and stale
+  `none yet` sections).
+- Verified on the box (2026-11-26): 1282 passed / 3 skipped in both modes,
+  invariants 200 passed, ruff/format/mypy clean, `vexora doctor` exit 0, mock
+  passive run exit 0. The moved `pip` shebang, the 21 migrated binaries and a
+  driven migration (`gau` moved back and picked up again) are quoted in
+  REVIEW_LOG.
 
 ### D124 (2026-11-26) - independent Vexora edition for Pritam
 

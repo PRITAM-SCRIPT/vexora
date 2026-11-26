@@ -238,7 +238,7 @@ gets its own table, migration and diff rule first.
 
 ## 8. Soft Delete
 
-No soft delete. This build has no delete command; removing a target's rows is a manual database operation until a delete command is documented in docs/02.
+No soft delete. `db delete --target X` removes one target and every row that belongs to it in one transaction, then removes `results/X/`; `db wipe` drops every table and recreates the current schema, leaving `results/` alone. Both ask before deleting (docs/02 section 3, D81). Neither is a soft delete: the rows are gone.
 
 ## 9. Auditing
 

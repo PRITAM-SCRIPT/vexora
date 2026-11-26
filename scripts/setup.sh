@@ -106,13 +106,54 @@ fi
 # Python environment
 # ---------------------------------------------------------------------------
 
-# True when the venv is missing, was installed from a different
-# pyproject.toml, or can no longer import the CLI. Before D108 this decision
-# was "does .venv/bin/vexora exist?", so a `git pull` that added a dependency
-# (reportlab, D107) left an existing venv stale and the next `vexora` died
-# with ModuleNotFoundError while importing the CLI.
+# The venv's own interpreter. `.venv/bin/python` is a symlink to the system
+# interpreter, so `-x` is also an integrity check: a removed or upgraded Python
+# leaves it dangling, and a bare `python` then resolves to the system one.
+venv_python() {
+  local candidate
+  for candidate in "$ROOT/.venv/bin/python" "$ROOT/.venv/bin/python3" \
+                   "$ROOT/.venv/Scripts/python.exe"; do
+    if [ -x "$candidate" ]; then
+      printf '%s\n' "$candidate"
+      return 0
+    fi
+  done
+  return 1
+}
+
+# A venv can be present, even runnable, and still unusable:
+#   - its interpreter is gone (the system Python was removed or replaced), or
+#   - the checkout was renamed, so `activate` and every console script carry
+#     the old absolute path. `source .venv/bin/activate` then prepends a
+#     directory that no longer exists, `python` resolves to the system
+#     interpreter, and pip refuses with `externally-managed-environment`
+#     (PEP 668) instead of installing into the venv. Reported on Kali after the
+#     checkout directory was renamed (2026-11-26).
+venv_is_healthy() {
+  local py shebang
+  py="$(venv_python)" || return 1
+  "$py" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 11) else 1)' \
+    >/dev/null 2>&1 || return 1
+  if [ -f .venv/bin/activate ] && ! grep -Fq "$ROOT/.venv" .venv/bin/activate; then
+    return 1
+  fi
+  if [ -f .venv/bin/pip ]; then
+    shebang="$(head -n 1 .venv/bin/pip)"
+    [ "$shebang" = "#!${py}" ] || return 1
+  fi
+  if [ -x .venv/bin/vexora ] && ! .venv/bin/vexora --version >/dev/null 2>&1; then
+    return 1
+  fi
+  return 0
+}
+
+# True when the venv is missing, came from another checkout or Python, was
+# installed from a different pyproject.toml, or can no longer import the CLI.
+# Before D108 this decision was "does .venv/bin/vexora exist?", so a `git pull`
+# that added a dependency (reportlab, D107) left an existing venv stale and the
+# next `vexora` died with ModuleNotFoundError while importing the CLI.
 venv_is_stale() {
-  [ -x .venv/bin/vexora ] || return 0
+  venv_is_healthy || return 0
   local current
   current="$(sha256sum pyproject.toml | cut -d' ' -f1)"
   if [ ! -f "$STAMP" ] || [ "$(cat "$STAMP")" != "$current" ]; then
@@ -120,31 +161,72 @@ venv_is_stale() {
   fi
   # A matching stamp cannot prove the install finished: importing the CLI
   # pulls in every runtime dependency, so a half-installed venv is caught.
-  .venv/bin/python -c 'import vexora.cli' >/dev/null 2>&1 || return 0
+  "$(venv_python)" -c 'import vexora.cli' >/dev/null 2>&1 || return 0
   return 1
+}
+
+# Create `.venv` from scratch. Debian and Kali split ensurepip into
+# python3-venv; without it `python3 -m venv` leaves a directory with no pip, so
+# install that package first instead of failing with a bare stack trace.
+create_venv() {
+  if command -v uv >/dev/null 2>&1; then
+    # uv can fetch its own 3.11, so an older system python is fine.
+    uv venv --python 3.11 .venv || return 1
+    return 0
+  fi
+  command -v "$PYTHON" >/dev/null 2>&1 || PYTHON=python
+  if ! command -v "$PYTHON" >/dev/null 2>&1; then
+    echo "error: $PYTHON and uv not found; install one of them (see SETUP.md)" >&2
+    return 1
+  fi
+  if ! "$PYTHON" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 11) else 1)'; then
+    echo "error: vexora needs Python 3.11+; this is $("$PYTHON" --version 2>&1)" >&2
+    echo "       install a newer Python or uv (see SETUP.md)" >&2
+    return 1
+  fi
+  if ! "$PYTHON" -c 'import ensurepip' >/dev/null 2>&1; then
+    echo "python3-venv is missing; installing it first"
+    if command -v sudo >/dev/null 2>&1 && sudo apt-get update -y && \
+       sudo apt-get install -y python3-venv; then
+      :
+    else
+      echo "error: install python3-venv first: sudo apt-get install -y python3-venv" >&2
+      return 1
+    fi
+  fi
+  "$PYTHON" -m venv .venv || {
+    echo "error: '$PYTHON -m venv .venv' failed; install python3-venv and retry" >&2
+    return 1
+  }
 }
 
 # Create or re-sync the venv. Every step returns explicitly instead of relying
 # on `set -e`, which bash disables for a function called from a condition.
 bootstrap() {
+  if [ -d .venv ] && ! venv_is_healthy; then
+    echo "warning: .venv is unusable (moved checkout or upgraded Python);"
+    echo "         rebuilding it from scratch"
+    rm -rf .venv || return 1
+  fi
+  if [ ! -d .venv ]; then
+    create_venv || return 1
+  fi
+
+  local venv_py
+  venv_py="$(venv_python)" || {
+    echo "error: .venv has no python interpreter; remove .venv and retry" >&2
+    return 1
+  }
+
+  # Always install through the venv's own interpreter, never a bare `python`.
+  # If `.venv/bin` is not first on PATH (the moved-checkout case), a bare
+  # `python -m pip` targets the system interpreter and PEP 668 refuses it with
+  # `externally-managed-environment`.
   if command -v uv >/dev/null 2>&1; then
-    # uv can fetch its own 3.11, so an older system python is fine.
-    if [ ! -d .venv ]; then
-      uv venv --python 3.11 .venv || return 1
-    fi
+    uv pip install --python "$venv_py" -e ".[dev]" || return 1
   else
-    command -v "$PYTHON" >/dev/null 2>&1 || PYTHON=python
-    if ! command -v "$PYTHON" >/dev/null 2>&1; then
-      echo "error: $PYTHON and uv not found; install one of them (see SETUP.md)" >&2
-      return 1
-    fi
-    if ! "$PYTHON" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 11) else 1)'; then
-      echo "error: vexora needs Python 3.11+; install uv or see SETUP.md" >&2
-      return 1
-    fi
-    if [ ! -d .venv ]; then
-      "$PYTHON" -m venv .venv || return 1
-    fi
+    "$venv_py" -m pip install --upgrade pip >/dev/null || return 1
+    "$venv_py" -m pip install -e ".[dev]" || return 1
   fi
 
   local activate
@@ -152,15 +234,6 @@ bootstrap() {
     activate="$ROOT/.venv/bin/activate"
   else
     activate="$ROOT/.venv/Scripts/activate"
-  fi
-  # shellcheck disable=SC1090
-  . "$activate" || return 1
-
-  if command -v uv >/dev/null 2>&1; then
-    uv pip install -e ".[dev]" || return 1
-  else
-    python -m pip install --upgrade pip >/dev/null || return 1
-    python -m pip install -e ".[dev]" || return 1
   fi
   # Record the pyproject.toml this venv was installed from, so the next run
   # knows whether it has to sync again (D108).
@@ -184,9 +257,9 @@ bootstrap() {
     } >>"$activate" || return 1
   fi
 
-  # No awk: the Kali/Debian container images do not ship it. `python
-  # --version` already prints "Python X.Y.Z".
-  echo "$(python --version) ready in $ROOT/.venv"
+  # No awk: the Kali/Debian container images do not ship it.
+  echo "$("$venv_py" --version) ready in $ROOT/.venv"
+  echo "Activate it with: source .venv/bin/activate"
   echo "Managed tools directory: $BIN_DIR (added to PATH by .venv/bin/activate)"
 }
 
@@ -210,6 +283,29 @@ export PATH="$ROOT/.venv/bin:$BIN_DIR:$PATH"
   echo "error: ${REGISTRY} not found" >&2
   exit 2
 }
+
+# D124 renamed the project, and the managed tools directory moved with it. Tools
+# installed by the previous edition still sit under the old directory, so
+# `doctor` reports them missing and every scan skips them - 21 tools on the box
+# where this was found (2026-11-26). Move them across once; a copy already in
+# the new directory always wins, and the old directory is removed only when it
+# is empty.
+LEGACY_BIN_DIR="${HOME}/.reconkit/bin"
+if [ -d "${LEGACY_BIN_DIR}" ]; then
+  mkdir -p "${BIN_DIR}" || exit 1
+  moved=0
+  for candidate in "${LEGACY_BIN_DIR}"/*; do
+    [ -e "${candidate}" ] || continue
+    name="$(basename "${candidate}")"
+    if [ ! -e "${BIN_DIR}/${name}" ] && mv "${candidate}" "${BIN_DIR}/${name}"; then
+      moved=$((moved + 1))
+    fi
+  done
+  if [ "${moved}" -gt 0 ]; then
+    echo "moved ${moved} tool(s) from ${LEGACY_BIN_DIR} to ${BIN_DIR}"
+  fi
+  rmdir "${LEGACY_BIN_DIR}" 2>/dev/null || true
+fi
 
 # PyYAML is needed to read the registry. The project venv usually has it.
 PY=""
@@ -239,6 +335,11 @@ done
 
 PLAN=$(mktemp)
 READY=""
+cleanup() {
+  rm -f "${PLAN}"
+  [ -n "${READY}" ] && rm -f "${READY}"
+  return 0
+}
 if [ -n "${VEXORA}" ]; then
   READY=$(mktemp)
   "${VEXORA}" doctor --json 2>/dev/null | "${PY}" -c '
@@ -253,7 +354,7 @@ for row in doc.get("tools", []):
         print(row.get("tool", ""))
 ' >"${READY}" || true
 fi
-trap 'rm -f "${PLAN}" "${READY}"' EXIT
+trap cleanup EXIT
 
 "${PY}" - "${REGISTRY}" "${ONLY}" >"${PLAN}" <<'PYEOF'
 import re

@@ -34,21 +34,22 @@ every tool still gets its own `##` section with the same fixed fields, so a
 
 ## Authoritative inventory (from `tools.yaml`, 2026-11-16)
 
-`tools.yaml` lists **48 tools**. **11 have a real adapter** in
-`src/vexora/adapters/`; **37 do not** (`no adapter yet (phase N)`). The 8
-`vulns`-stage tools are deliberately out of scope for this library (see
-"Skipped" below), so **40 tools are documented here**.
+`tools.yaml` lists **48 tools**. **45 have a real adapter** in
+`src/vexora/adapters/`; **3 do not** (`no adapter yet (phase 3)`): the
+exploitation tools `dalfox`, `crlfuzz` and `sqlmap`, which only run through an
+explicit `--tools`. The 8 `vulns`-stage tools are deliberately out of scope for
+this library (see "Skipped" below), so **40 tools are documented here**.
 
 | Stage | Total | With adapter | Without adapter |
 |---|---|---|---|
-| `subs` | 11 | crtsh, certspotter, otx, hackertarget, subfinder, assetfinder (6) | urlscan, amass, findomain, chaos, github_subdomains (5) |
-| `dns` | 5 | dnspython (1) | dnsx, puredns, massdns, dig (4) |
-| `live` | 4 | pyprobe, httpx (2) | httprobe, tlsx (2) |
-| `ports` | 6 | pyscan, naabu (2) | smap, nmap, rustscan, masscan (4) |
-| `tech` | 5 | - | httpx_tech, whatweb, wafw00f, cdncheck, webanalyze (5) |
-| `urls` | 8 | - | gau, waybackurls, katana, hakrawler, gospider, subjs, unfurl, urlfinder (8) |
-| `vulns` | 8 | - | nuclei, subzy, dnsreaper, nikto, ffuf, dalfox, crlfuzz, sqlmap (8) |
-| `shots` | 1 | - | gowitness (1) |
+| `subs` | 11 | all 11 | - |
+| `dns` | 5 | all 5 | - |
+| `live` | 4 | all 4 | - |
+| `ports` | 6 | all 6 | - |
+| `tech` | 5 | all 5 | - |
+| `urls` | 8 | all 8 | - |
+| `vulns` | 8 | nuclei, subzy, dnsreaper, nikto, ffuf (5) | dalfox, crlfuzz, sqlmap (3) |
+| `shots` | 1 | gowitness (1) | - |
 
 Installed on this box (managed directory `~/.vexora/bin` first, then `PATH`):
 **40 of the 40** documented tools have their binary (or are `http`/`python`

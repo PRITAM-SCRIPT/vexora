@@ -91,7 +91,8 @@ any mode; they need an explicit `--tools sqlmap` etc.
 --no-scope                     # ignore any scope file; run records scope_mode=unrestricted_flag
 ```
 
-> No scope file at all = active/full runs unrestricted against the target you typed.
+> No scope file at all = active/full runs are refused before any traffic (exit 3)
+> unless `--no-scope` is passed explicitly.
 > Scope file present = target must be allowed; otherwise exit 3.
 > `--no-scope` prints a loud warning and never modifies `scope.yaml`.
 
@@ -172,7 +173,7 @@ They accept the same flags as `run` but execute only their own stage.
 `vulns` requires `--active` and runs after `urls`:
 
 ```bash
-vexora vulns -d <domain> --active                 # nuclei + subzy (installed)
+vexora vulns -d <domain> --active                 # nuclei + subzy + dnsreaper
 vexora vulns -d <domain> --active --include-noisy # adds nikto and ffuf
 vexora full -d <domain>                     # vulns is the last stage
 vexora vulns -d <domain> --active --tools nuclei  # one adapter
@@ -184,7 +185,7 @@ vexora vulns -d <domain> --active --tools nuclei  # one adapter
 | `subzy` | core | subdomain-takeover checks |
 | `nikto` | opt_in | needs `--include-noisy`, `--full`, or `--tools` |
 | `ffuf` | opt_in | content discovery; same gating |
-| `dnsreaper` | core | no adapter (D15) - skipped |
+| `dnsreaper` | core | takeover checks from its pinned checkout (D100); `setup.sh` installs it |
 | `dalfox`, `crlfuzz`, `sqlmap` | intrusive | exploitation-class; explicit `--tools` only, no adapter yet |
 
 **Where the results go.** Findings are not written to SQLite and do not appear
@@ -209,8 +210,10 @@ vexora doctor                # tool table: stage, tier, installed, path, identit
 vexora doctor --json         # same, as JSON
 ```
 
-`doctor` footer: `Missing tools: N. Scans will use the tools that are installed
-and skip the rest.` — missing tools are not a failure.
+`doctor` footer: `47 installed, 0 manual, 1 needs attention (amass). Scans will
+use the tools that are installed and skip the rest.` — missing tools are not a
+failure. (The exact counts depend on the machine; `--json` carries the same
+numbers.)
 
 ```bash
 vexora status                # recent runs table (id, target, stage, status, times)
@@ -252,7 +255,7 @@ vexora db delete --target <domain> [--yes]        # target + rows + results/<dom
 vexora db wipe [--yes]                            # all rows, fresh schema; results/ kept
 ```
 
-`db delete` counts what it will remove, then asks (default **yes**);
+`db delete` counts what it will remove, then asks (default **no**);
 `--yes` skips the prompt. The delete is one transaction across `targets`,
 `scan_runs`, `tool_runs`, `subdomains`, `subdomain_sources`,
 `host_status_history`, `ports`, `port_sources` and `urls`, then removes
@@ -526,14 +529,14 @@ vexora diff -d testfire.net
 | **Screenshots (gowitness)** | Needs a Chrome binary gowitness can exec (`google-chrome`); this box has `/usr/bin/chromium`, which gowitness does not pick up, and even a manual `--chrome-path /usr/bin/chromium` run reported `have-screenshot=false`. The adapter never guesses a browser path, so a real run yields 0 items with an error string, not a failure | install `google-chrome-stable`, or accept the mock/manifest proof |
 | **`--active`/`--full` on passive commands** | Rejected by design (exit 2) | use `active`/`full` (or `run --active`/`--full`) |
 | **masscan** | Needs raw sockets; non-root runs skip it with `requires root / sudo` | run as root or `setcap cap_net_raw+ep` on the binary |
-| **dnsreaper** | Not adapted (no PyPI package, no console script — D15) | `subzy` covers takeover |
 | **sqlmap, dalfox, crlfuzz** | Exploitation-class; never auto-run (no `--intrusive` flag exists) | `--tools sqlmap` explicitly |
 | **vulns findings** | Not persisted to the DB or the saved report | read `--json` or `workspaces/<domain>/meta/<run_id>-<tool>.txt` |
 | **WAF** | One string per host, merged by `waf_priority` (D12) | n/a |
 | **`shots` in passive/active** | Not requested by any other mode (D19) | use `--full` |
 
-48 tools are registered and 44 have adapters; the four without are `dnsreaper`
-(D15) and the three exploitation tools.
+48 tools are registered and 45 have adapters; the three without are the
+exploitation tools (`dalfox`, `crlfuzz`, `sqlmap`), which only run through an
+explicit `--tools` and have no adapter yet.
 
 ---
 

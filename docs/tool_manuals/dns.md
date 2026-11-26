@@ -190,7 +190,7 @@ exit 0
 ## `puredns`
 
 - **Registry:** binary, core, passive, phase 3, `stage: dns`
-- **Adapter in this build:** none yet (phase 3, no adapter)
+- **Adapter in this build:** yes (see `docs/09_TOOL_CONTRACTS.md`; this line predates the adapter waves)
 - **Official source used:** https://github.com/d3mondev/puredns
 - **Installed on this box:** `/home/kali/.vexora/bin/puredns`, `puredns version v2.1.1`
 - **Where it comes from:** github.com/d3mondev/puredns (v2) - reference: docs/10_TOOL_SOURCES.md; `massdns` must also be on `PATH`; vexora does not install it
@@ -267,7 +267,7 @@ or it has no resolvers to ask. It prints a banner on stderr even with `-q`.
 ## `massdns`
 
 - **Registry:** binary, core, passive, phase 3, `stage: dns`
-- **Adapter in this build:** none yet (phase 3, no adapter)
+- **Adapter in this build:** yes (see `docs/09_TOOL_CONTRACTS.md`; this line predates the adapter waves)
 - **Official source used:** https://github.com/blechschmidt/massdns
 - **Installed on this box:** `/usr/bin/massdns`, `dpkg-query` version `1.1.0-0kali2`
 - **Where it comes from:** Debian package `massdns` - reference: docs/10_TOOL_SOURCES.md; vexora does not install it
@@ -383,7 +383,7 @@ only), so a future adapter must parse text. Note the trailing dots on names.
 ## `dig`
 
 - **Registry:** binary, core, passive, phase 3, `stage: dns`
-- **Adapter in this build:** none yet (phase 3, no adapter)
+- **Adapter in this build:** yes (see `docs/09_TOOL_CONTRACTS.md`; this line predates the adapter waves)
 - **Official source used:** https://bind9.readthedocs.io/en/latest/manpages.html#dig
 - **Installed on this box:** `/usr/bin/dig`, `DiG 9.20.30-1-Debian`
 - **Where it comes from:** Debian package `dnsutils` (provides `dig`) - reference: docs/10_TOOL_SOURCES.md; vexora does not install it

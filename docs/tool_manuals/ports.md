@@ -249,7 +249,7 @@ of it (connect scan, no root).
 ## `nmap`
 
 - **Registry:** binary, core, active, phase 3, `stage: ports`
-- **Adapter in this build:** none yet (phase 3, no adapter)
+- **Adapter in this build:** yes (see `docs/09_TOOL_CONTRACTS.md`; this line predates the adapter waves)
 - **Official source used:** https://nmap.org/book/man.html
 - **Installed on this box:** `/usr/bin/nmap`, `Nmap version 7.991`
 - **Where it comes from:** Debian package `nmap` - reference: docs/10_TOOL_SOURCES.md; vexora does not install it
@@ -426,7 +426,7 @@ D3), so no adapter passes `-T` any more (a bare `-T` was never valid; it needed
 ## `masscan`
 
 - **Registry:** binary, opt_in, active, phase 3, `stage: ports`
-- **Adapter in this build:** none yet (phase 3, no adapter)
+- **Adapter in this build:** yes (see `docs/09_TOOL_CONTRACTS.md`; this line predates the adapter waves)
 - **Official source used:** https://github.com/robertdavidgraham/masscan
 - **Installed on this box:** `/usr/bin/masscan`, `Masscan version 1.3.2`
 - **Where it comes from:** Debian package `masscan` - reference: docs/10_TOOL_SOURCES.md; vexora does not install it
@@ -511,7 +511,7 @@ box**. `masscan --version` exits 1 while printing a valid banner (PIT-35).
 ## `rustscan`
 
 - **Registry:** binary, core, active, phase 3, `stage: ports`
-- **Adapter in this build:** none yet (phase 3, no adapter)
+- **Adapter in this build:** yes (see `docs/09_TOOL_CONTRACTS.md`; this line predates the adapter waves)
 - **Official source used:** https://github.com/RustScan/RustScan
 - **Installed on this box:** `/home/kali/.vexora/bin/rustscan`, `rustscan 2.3.0`
 - **Where it comes from:** https://github.com/bee-san/RustScan/releases - reference: docs/10_TOOL_SOURCES.md; vexora does not install it
@@ -559,7 +559,7 @@ path `~/.vexora/bin/rustscan`, identity `ok`. A second install is a no-op:
 ## `smap`
 
 - **Registry:** binary, core, passive, phase 3, `stage: ports`
-- **Adapter in this build:** none yet (phase 3, no adapter)
+- **Adapter in this build:** yes (see `docs/09_TOOL_CONTRACTS.md`; this line predates the adapter waves)
 - **Official source used:** https://github.com/s0md3v/Smap
 - **Installed on this box:** `/home/kali/.vexora/bin/smap`, `Smap 1.0.0-beta`
 - **Where it comes from:** github.com/s0md3v/smap - reference: docs/10_TOOL_SOURCES.md; vexora does not install it
